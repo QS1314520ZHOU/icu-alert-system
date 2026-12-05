@@ -35,7 +35,8 @@
           size="small"
           class="context-bar__summary-btn"
           :loading="clinicalSummaryLoading"
-          @click="loadClinicalSummary"
+          title="刷新病情总览中的临床摘要（Top问题/恶化指标/待办）"
+          @click="onGenerateSummary"
         >
           生成查房摘要
         </a-button>
@@ -108,7 +109,13 @@ import { useAppNavigation } from '../../navigation/useAppNavigation'
 import ClinicalEvidenceDrawer from '../../components/evidence/ClinicalEvidenceDrawer.vue'
 import type { ContextType, OrganSystem } from '../../api/clinicalEvidence'
 
+const emit = defineEmits<{ (e: 'goto-overview'): void }>()
 const { navigateBack } = useAppNavigation()
+
+async function onGenerateSummary() {
+  await loadClinicalSummary()
+  emit('goto-overview')
+}
 const {
   patient, alerts, vitals, bedcard,
   displayName, displayBed, displayDept, displayGenderAge,

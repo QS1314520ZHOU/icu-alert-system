@@ -13,6 +13,7 @@
     :open-evidence="openEvidence"
     @back="backToList"
     @update:active-area="setArea"
+    @goto-overview="onGotoOverviewFromSummary"
   >
     <template #header-actions>
       <button class="pd-action-btn" type="button" @click="loadClinicalSummary">
@@ -284,6 +285,10 @@ const {
   // Forecast
   vitalForecast, trajectoryPublicConfig,
 } = usePatientDetail()
+
+function onGotoOverviewFromSummary() {
+  setArea('overview')
+}
 
 // Computed: patient ID
 const patientId = computed(() => String(patient.value?._id || ''))
