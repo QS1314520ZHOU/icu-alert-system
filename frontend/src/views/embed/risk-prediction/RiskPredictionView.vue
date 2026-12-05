@@ -385,11 +385,11 @@ const riskCards = computed(() => {
     if (v == null) continue
     const prev = hp.previous_probability != null ? toPercent(hp.previous_probability, hp.scale) : null
     cards.push({
-      key: `h${hp.horizon_hours || hp.horizon}`,
-      label: `${hp.horizon_hours || hp.horizon}h恶化风险`,
+      key: `h${(hp.hours ?? hp.horizon_hours ?? hp.horizon)}`,
+      label: `${(hp.hours ?? hp.horizon_hours ?? hp.horizon)}h恶化风险`,
       value: v,
       change: prev != null ? v - prev : null,
-      horizon: `${hp.horizon_hours || hp.horizon}小时`,
+      horizon: `${(hp.hours ?? hp.horizon_hours ?? hp.horizon)}小时`,
       level: getRiskLevel(v),
     })
   }

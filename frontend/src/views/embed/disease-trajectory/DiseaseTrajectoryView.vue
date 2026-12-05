@@ -241,7 +241,7 @@ const forecastPaths = computed(() => {
   return hps.map((hp: any) => {
     const prob = toPercent(hp.probability, hp.scale)
     const level = prob === null ? 'stable' : prob >= 70 ? 'critical' : prob >= 50 ? 'high' : prob >= 30 ? 'warning' : 'stable'
-    const horizon = hp.horizon_hours || hp.horizon || '?'
+    const horizon = (hp.hours ?? hp.horizon_hours ?? hp.horizon ?? '?')
     const delta = prob !== null && currentPct.value !== null ? prob - currentPct.value : null
     return {
       name: `${horizon}小时后`,

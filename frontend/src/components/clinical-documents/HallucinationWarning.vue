@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Alert as AAlert } from 'ant-design-vue'
 import { formatClinicalText } from '../../utils/displayLabels'
 
