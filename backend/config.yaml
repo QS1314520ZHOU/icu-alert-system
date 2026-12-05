@@ -16,7 +16,7 @@ security:
     - "http://127.0.0.1:4173"
     - "http://localhost:4173"
   websocket:
-    require_token: auto
+    require_token: false
     tokens: []
     ws_token_secret: "替换为随机密钥"
     ws_token_algorithm: "HS256"
