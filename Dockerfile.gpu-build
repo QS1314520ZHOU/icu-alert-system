@@ -98,14 +98,23 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # ---- 2.5 安装项目依赖 ----
 # 注意: 新增 Pillow, 因为 transformers 4.46 的 image_transforms.py
 # 会懒导入 torchvision, torchvision 又需要 PIL.
+# 注意: requirements 解析可能把 torch 升到最新版, 导致与 torchvision==0.20.1 不兼容,
+# 装完后强制还原 torch/torchvision/torchaudio 三件套版本.
 COPY backend/requirements*.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip3 install -r requirements.common.txt && \
-    pip3 install -r requirements.analytics.txt && \
+    printf 'torch==2.5.1+cu121\ntorchvision==0.20.1+cu121\ntorchaudio==2.5.1+cu121\n' > /constraints.txt && \
+    pip3 install -r requirements.common.txt -c /constraints.txt && \
+    pip3 install -r requirements.analytics.txt -c /constraints.txt && \
     pip3 install \
         onnxruntime-gpu==1.19.2 \
         tensorboard \
-        Pillow
+        Pillow && \
+    pip3 install --force-reinstall --no-deps \
+        torch==2.5.1+cu121 \
+        torchvision==0.20.1+cu121 \
+        torchaudio==2.5.1+cu121 \
+        --index-url https://download.pytorch.org/whl/cu121 && \
+    python3 -c "import torch, torchvision, torchaudio; assert torch.__version__.startswith('2.5.1'), torch.__version__; print('torch', torch.__version__, 'tv', torchvision.__version__)"
 
 # ---- 2.6 打包工具 ----
 RUN --mount=type=cache,target=/root/.cache/pip \
