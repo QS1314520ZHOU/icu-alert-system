@@ -1635,3 +1635,12 @@ scanner_schedule:
       - SimilarCaseReviewScanner
       - ExtendedScenariosScanner
       - CompositeDeteriorationScanner
+
+# 宿主 iframe 认证：权限由宿主系统判断，子应用不强制本地登录
+iframe_auth:
+  dev_mode: true
+  mock_user_id: iframe-host
+  mock_user_name: iframe
+  mock_role: admin
+  allowed_origins:
+    - "*"

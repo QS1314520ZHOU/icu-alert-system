@@ -95,6 +95,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("icu-alert")
 
+
 db: DatabaseManager = None  # type: ignore[assignment]
 config: AppConfig = None  # type: ignore[assignment]
 ws_mgr: WebSocketManager = None  # type: ignore[assignment]
@@ -128,9 +129,17 @@ async def lifespan(application: FastAPI):
     db = DatabaseManager(config)
     await db.connect()
 
-    # 连接 MongoDB（病种中心使用）
+    # 连接 MongoDB（病种中心使用）——优先 .env 的 SMARTCARE_DB_*，其次 yaml url
     try:
-        mongodb_url = config.yaml_cfg.get("databases", {}).get("mongodb", {}).get("url", "mongodb://localhost:27017")
+        yaml_mongo_url = (config.yaml_cfg.get("databases", {}) or {}).get("mongodb", {}).get("url") or ""
+        if yaml_mongo_url and "localhost" not in yaml_mongo_url and "127.0.0.1" not in yaml_mongo_url:
+            mongodb_url = yaml_mongo_url
+        else:
+            settings = config.settings
+            db_host = str(getattr(settings, "SMARTCARE_DB_HOST", "") or "").strip() or "127.0.0.1"
+            db_port = str(getattr(settings, "SMARTCARE_DB_PORT", "") or "27017").strip() or "27017"
+            mongodb_url = f"mongodb://{db_host}:{db_port}/"
+        logger.info(f"MongoDB 连接目标: {mongodb_url}")
         await mongo_connect(mongodb_url)
         logger.info("✅ MongoDB 连接成功")
     except Exception as e:
@@ -351,6 +360,20 @@ if os.path.exists(STATIC_DIR):
     assets_dir = os.path.join(STATIC_DIR, "assets")
     if os.path.isdir(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    # 头像等小静态资源：独立挂载，保证正确 MIME + 长缓存，避免走 catch-all
+    avatars_dir = os.path.join(STATIC_DIR, "avatars")
+    if os.path.isdir(avatars_dir):
+        class AvatarStaticFiles(StaticFiles):
+            async def get_response(self, path: str, scope):
+                resp = await super().get_response(path, scope)
+                if resp.status_code == 200:
+                    resp.headers["Cache-Control"] = "public, max-age=604800"
+                    if not resp.headers.get("content-type") or resp.headers["content-type"] == "application/octet-stream":
+                        if path.endswith(".webp"):
+                            resp.headers["Content-Type"] = "image/webp"
+                return resp
+        app.mount("/avatars", AvatarStaticFiles(directory=avatars_dir), name="avatars")
 
     # --- 路径穿越防护：解析后仍留在 STATIC_DIR 内的才算合法 ---
     _static_real = os.path.realpath(STATIC_DIR)

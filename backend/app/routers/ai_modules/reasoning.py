@@ -8,7 +8,8 @@ from bson import ObjectId
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from app import runtime
-from app.auth import User, get_current_user, require_patient_access
+from app.auth import User, require_patient_access
+from app.auth.dependencies import get_current_user, current_user_to_user
 from app.config import get_config
 from app.alert_engine.scanner_beta_blocker_advisor import BetaBlockerAdvisorScanner
 from app.alert_engine.scanner_fibrinolysis_monitor import FibrinolysisMonitorScanner
@@ -160,7 +161,7 @@ def _normalize_organ_scores(organ_scores: dict, default_scale: str = "percent_0_
 @router.get("/api/ai/risk-forecast/{patient_id}")
 async def ai_risk_forecast(
     patient_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user = Depends(get_current_user),
 ):
     """患者风险预测接口。
 
@@ -175,7 +176,7 @@ async def ai_risk_forecast(
     """
     # 患者访问授权检查（内部会处理 400/401/403/404）
     await require_patient_access(
-        current_user=current_user,
+        current_user=current_user_to_user(current_user),
         patient_id=patient_id,
         permission="patient:risk:view",
     )
@@ -473,7 +474,7 @@ def _normalize_report_schema(report: dict) -> dict:
 async def ai_integrated_risk_report(
     patient_id: str,
     refresh: bool = Query(default=False),
-    current_user: User = Depends(get_current_user),
+    current_user = Depends(get_current_user),
 ):
     """综合风险报告接口。
 
@@ -489,7 +490,7 @@ async def ai_integrated_risk_report(
     """
     # 患者访问授权检查（内部会处理 400/401/403/404）
     await require_patient_access(
-        current_user=current_user,
+        current_user=current_user_to_user(current_user),
         patient_id=patient_id,
         permission="patient:risk:view",
     )
@@ -756,6 +757,7 @@ async def ai_causal_analysis(patient_id: str, payload: dict = Body(default={})):
         rag_service=runtime.ai_rag_service,
     )
     try:
+        service._last_outcome = str((payload or {}).get("outcome") or "mortality")
         result = await service.causal_chain_analysis(str(pid), abnormal_finding)
         return {"code": 0, "analysis": serialize_doc(result) if result else None}
     except Exception as exc:

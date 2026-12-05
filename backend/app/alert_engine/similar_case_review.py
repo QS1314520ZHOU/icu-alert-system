@@ -207,8 +207,23 @@ class SimilarCaseReviewMixin:
     def _get_similar_case_embed_model(self):
         if hasattr(self, "_similar_case_embed_model"):
             return self._similar_case_embed_model
-        # 内网环境无模型缓存，直接跳过 embedding 加载
-        self._similar_case_embed_model = None
+        try:
+            import os
+            from sentence_transformers import SentenceTransformer
+            cfg_model = str(self._similar_case_cfg().get("embedding_model") or "").strip()
+            base = os.environ.get("ICU_MODELS_DIR") or "/opt/icu-models"
+            candidates = []
+            if cfg_model and os.path.isdir(cfg_model):
+                candidates.append(cfg_model)
+            leaf = (cfg_model or "BAAI/bge-small-zh-v1.5").replace(chr(92), "/").rstrip("/").rsplit("/", 1)[-1]
+            candidates.append(os.path.join(base, leaf))
+            candidates.append(os.path.join(base, "bge-small-zh-v1.5"))
+            path = next((p for p in candidates if p and os.path.isdir(p)), None)
+            if not path:
+                raise FileNotFoundError(f"embed model not found: {candidates}")
+            self._similar_case_embed_model = SentenceTransformer(path, device="cpu")
+        except Exception:
+            self._similar_case_embed_model = None
         return self._similar_case_embed_model
 
     async def _ensure_patient_diagnosis_embedding(self, patient_doc: dict) -> dict[str, Any] | None:

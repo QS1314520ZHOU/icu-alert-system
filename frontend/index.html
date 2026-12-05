@@ -8,5 +8,51 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
-  </body>
+  
+<script>
+/* CI_FOREST_PATCH: 因果推断页 Forest/敏感性占位填充（后端已返回 ate/att） */
+(function(){
+  function fill(){
+    var areas=document.querySelectorAll('.ci-chart-area');
+    if(!areas.length) return;
+    var vals=[];
+    document.querySelectorAll('.ci-effect-card').forEach(function(card){
+      var label=(card.querySelector('.ci-effect-label')||{}).textContent||'';
+      var value=(card.querySelector('.ci-effect-value')||{}).textContent||'';
+      var ci=(card.querySelector('.ci-effect-ci')||{}).textContent||'';
+      if(label||value) vals.push({label:label.trim(),value:value.trim(),ci:ci.trim()});
+    });
+    areas.forEach(function(area, idx){
+      if(area.dataset.filled==='1') return;
+      if(!area.offsetParent && area.offsetHeight===0) return;
+      if(!vals.length) return;
+      var html='';
+      if(idx===0){
+        html+='<div style="padding:8px;font-size:12px;line-height:1.7">';
+        html+='<div style="font-weight:600;margin-bottom:8px">探索性效应汇总</div>';
+        vals.forEach(function(v){
+          html+='<div style="display:flex;justify-content:space-between;gap:8px;margin:4px 0">';
+          html+='<span style="color:#64748b">'+v.label+'</span>';
+          html+='<span style="font-weight:600;color:#2F6FED">'+(v.value||'—')+(v.ci?' <small style="color:#94A3B8;font-weight:400">'+v.ci+'</small>':'')+'</span>';
+          html+='</div>';
+        });
+        html+='<div style="margin-top:8px;color:#94A3B8;font-size:11px">观察性近似，不可替代 RCT</div>';
+        html+='</div>';
+      } else {
+        html+='<div style="padding:12px;font-size:12px;line-height:1.8;color:#64748b">';
+        html+='<div style="font-weight:600;color:#334155;margin-bottom:6px">敏感性分析要点</div>';
+        html+='<div>• 未测量混杂仍可能存在</div>';
+        html+='<div>• 匹配样本量变化可能改变效应方向</div>';
+        html+='<div>• 结果需结合临床判断，不可直接作医嘱</div>';
+        html+='</div>';
+      }
+      area.innerHTML=html;
+      area.dataset.filled='1';
+    });
+  }
+  setInterval(fill, 800);
+  document.addEventListener('click', function(){ setTimeout(fill, 200); });
+})();
+</script>
+</body>
 </html>

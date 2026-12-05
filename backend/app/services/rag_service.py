@@ -1,6 +1,8 @@
 """RAG retrieval service for ICU guideline snippets."""
 from __future__ import annotations
 
+import os
+
 import json
 import logging
 import math
@@ -744,15 +746,37 @@ class RagService:
     # Embedding backend helpers
     # ------------------------------------------------------------------
     def _get_embed_model(self):
-        """Lazy-load the sentence-transformers model."""
+        """Lazy-load the sentence-transformers model from local disk."""
         if self._embed_model is not None:
             return self._embed_model
-        # 内网环境无模型缓存，直接走 tfidf
-        if self._backend == "embedding":
-            logger.info("Embedding model not available in offline mode; using tfidf backend")
+        if self._backend != "embedding":
+            self._embed_model = None
+            return self._embed_model
+        try:
+            from sentence_transformers import SentenceTransformer
+            model_ref = self._embedding_model_name
+            # prefer local dirs used by this deployment
+            candidates = []
+            if model_ref and (os.path.isdir(model_ref)):
+                candidates.append(model_ref)
+            base = str(os.environ.get("ICU_MODELS_DIR") or "/opt/icu-models")
+            leaf = (model_ref or "").replace(chr(92), "/").rstrip("/").rsplit("/", 1)[-1]
+            if leaf:
+                candidates.append(os.path.join(base, leaf))
+            candidates.append(os.path.join(base, "bge-small-zh-v1.5"))
+            if model_ref:
+                candidates.append(model_ref)  # HF id as last resort (offline will fail)
+            local_path = next((p for p in candidates if p and os.path.isdir(p)), None)
+            if not local_path:
+                raise FileNotFoundError(f"embedding model dir not found, tried: {candidates}")
+            logger.info(f"Loading embedding model from {local_path}")
+            self._embed_model = SentenceTransformer(local_path, device="cpu")
+            return self._embed_model
+        except Exception as e:
+            logger.warning(f"Embedding model load failed: {e}; falling back to tfidf")
             self._backend = "tfidf"
-        self._embed_model = None
-        return self._embed_model
+            self._embed_model = None
+            return self._embed_model
 
     def _build_embedding_index(self) -> None:
         """Encode all chunks into a dense numpy matrix."""

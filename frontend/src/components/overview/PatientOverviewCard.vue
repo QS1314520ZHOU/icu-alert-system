@@ -21,7 +21,7 @@
       <div class="pc-profile">
         <img class="pc-avatar" :src="avatarSrc" alt="" width="52" height="52" loading="lazy" />
         <span :class="['pc-gender', genderLabel === '男' ? 'is-male' : genderLabel === '女' ? 'is-female' : '']">{{ genderLabel }}</span>
-        <span class="pc-age">{{ patient.age ? patient.age + '岁' : '—' }}</span>
+        <span class="pc-age">{{ ageText }}</span>
       </div>
       <div class="pc-details">
         <div class="pc-meta">
@@ -377,17 +377,41 @@ const admitTimeText = computed(() => {
   return `${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 })
 /** 头像规则与公司 patient_card 一致：按年龄段 + 性别 */
+function parseAgeYears(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
+  const m = String(raw).trim().match(/^(\d+(?:\.\d+)?)\s*(岁|年|月|天|周)?/)
+  if (!m) return null
+  const n = Number(m[1])
+  if (!Number.isFinite(n)) return null
+  const unit = m[2] || '岁'
+  if (unit === '月') return n / 12
+  if (unit === '天') return n / 365
+  if (unit === '周') return n / 52
+  return n
+}
+const ageText = computed(() => {
+  const raw = props.patient?.age
+  if (raw === null || raw === undefined || raw === '') return '—'
+  const s = String(raw).trim()
+  if (/[岁年月天周]/.test(s)) return s
+  const n = Number(s)
+  return Number.isFinite(n) ? ${n}岁 : s
+})
 const avatarSrc = computed(() => {
   const g = genderLabel.value === '男' ? 'man' : 'woman'
-  const age = Number(props.patient?.age)
-  let stage = 'elderly'
-  if (!age) stage = 'baby'
-  else if (age <= 6) stage = 'toddler'
-  else if (age <= 14) stage = 'child'
-  else if (age <= 16) stage = 'teen'
-  else if (age <= 24) stage = 'young'
-  else if (age < 60) stage = 'adult'
-  return `/avatars/${stage}-${g}.webp`
+  const years = parseAgeYears(props.patient?.age)
+  let stage = 'baby'
+  if (years !== null && years > 0) {
+    if (years < 1) stage = 'baby'
+    else if (years <= 6) stage = 'toddler'
+    else if (years <= 14) stage = 'child'
+    else if (years <= 16) stage = 'teen'
+    else if (years <= 24) stage = 'young'
+    else if (years < 60) stage = 'adult'
+    else stage = 'elderly'
+  }
+  return /avatars/-.webp
 })
 const statusPill = computed(() => ['critical', 'high', 'warning'].includes(String(props.patient?.alertLevel || '')))
 const focusTitle = computed(() => {
