@@ -396,7 +396,7 @@ const ageText = computed(() => {
   const s = String(raw).trim()
   if (/[岁年月天周]/.test(s)) return s
   const n = Number(s)
-  return Number.isFinite(n) ? ${n}岁 : s
+  return Number.isFinite(n) ? `${n}岁` : s
 })
 const avatarSrc = computed(() => {
   const g = genderLabel.value === '男' ? 'man' : 'woman'
@@ -411,7 +411,7 @@ const avatarSrc = computed(() => {
     else if (years < 60) stage = 'adult'
     else stage = 'elderly'
   }
-  return /avatars/-.webp
+  return `/avatars/${stage}-${g}.webp`
 })
 const statusPill = computed(() => ['critical', 'high', 'warning'].includes(String(props.patient?.alertLevel || '')))
 const focusTitle = computed(() => {
