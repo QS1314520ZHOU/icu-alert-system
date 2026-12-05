@@ -51,7 +51,8 @@ async def _check_mongo() -> dict[str, Any]:
 
 async def _check_redis() -> dict[str, Any]:
     try:
-        redis = getattr(runtime, "redis", None)
+        from app.cache import redis_cache
+        redis = getattr(redis_cache, "_redis", None)
         if redis is None:
             return {"status": "unavailable", "detail": "not configured"}
         t0 = time.monotonic()
