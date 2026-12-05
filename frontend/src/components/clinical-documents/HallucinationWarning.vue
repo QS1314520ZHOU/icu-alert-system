@@ -5,7 +5,7 @@
     class="hallucination-warning"
   >
     <template #message>
-      <span class="hw-title">检测到 {{ warnings.length }} 处需要核对的引用，请重点复核</span>
+      <span class="hw-title">{{ titleText }}</span>
     </template>
     <template #description>
       <ul class="hw-list">
@@ -19,7 +19,17 @@
 import { Alert as AAlert } from 'ant-design-vue'
 import { formatClinicalText } from '../../utils/displayLabels'
 
-defineProps<{ warnings: string[] }>()
+const props = defineProps<{ warnings: string[] }>()
+const titleText = computed(() => {
+  const list = props.warnings || []
+  if (!list.length) return ''
+  const hasAiFail = list.some((w) => /AI结构化生成失败|AI生成超时|规则生成/.test(w))
+  const hasCitation = list.some((w) => /可疑引用|不存在于原始数据|evidence/i.test(w))
+  if (hasAiFail && !hasCitation) return 'AI 结构化生成失败，已回退规则草稿，请重点复核评估和计划'
+  if (hasCitation && hasAiFail) return `检测到 ${list.length} 条生成/引用告警，请重点复核`
+  if (hasCitation) return `检测到 ${list.length} 处需要核对的引用，请重点复核`
+  return `生成提示 ${list.length} 条，请重点复核`
+})
 </script>
 
 <style scoped>

@@ -52,20 +52,36 @@
       </div>
     </div>
 
+    <!-- 降级/提示 -->
+    <div v-if="fallbackMessage" class="sc-fallback">{{ fallbackMessage }}</div>
+
+    <!-- AI 洞察 -->
+    <div v-if="insight" class="sc-insight">
+      <h3 class="sc-section-title">历史病例洞察</h3>
+      <p class="sc-insight-summary">{{ insight.summary || '—' }}</p>
+      <ul v-if="insight.pattern_bullets?.length" class="sc-insight-list">
+        <li v-for="(b, i) in insight.pattern_bullets" :key="i">{{ b }}</li>
+      </ul>
+      <p v-if="insight.caution" class="sc-insight-caution">{{ insight.caution }}</p>
+    </div>
+
     <!-- 相似病例卡片 -->
     <div class="sc-cases-section">
       <h3 class="sc-section-title">相似病例列表</h3>
-      <div class="sc-cases-grid">
-        <div v-for="c in cases" :key="c.case_id" class="sc-case-card">
+      <div v-if="!cases.length" class="sc-empty">
+        {{ loading ? '正在检索相似病例…' : (fallbackMessage || '未匹配到历史相似病例，可稍后刷新或检查出科数据。') }}
+      </div>
+      <div v-else class="sc-cases-grid">
+        <div v-for="c in cases" :key="c.patient_id" class="sc-case-card">
           <div class="sc-case-header">
-            <span class="sc-case-id">{{ c.case_id }}</span>
-            <span class="sc-case-similarity" :class="similarityClass(c.similarity)">{{ (c.similarity * 100).toFixed(0) }}%</span>
+            <span class="sc-case-id">{{ c.bed || '—' }}床 {{ c.patient_name || '' }}</span>
+            <span class="sc-case-similarity" :class="similarityClass(c.similarity_score)">{{ ((c.similarity_score || 0) * 100).toFixed(0) }}%</span>
           </div>
           <div class="sc-case-body">
-            <div class="sc-case-row"><span>年龄差</span><span>{{ c.age_diff || '—' }}岁</span></div>
-            <div class="sc-case-row"><span>SOFA差</span><span>{{ c.sofa_diff || '—' }}</span></div>
-            <div class="sc-case-row"><span>器官支持</span><span>{{ c.organ_support || '—' }}</span></div>
-            <div class="sc-case-row"><span>主要治疗</span><span>{{ c.primary_treatment || '—' }}</span></div>
+            <div class="sc-case-row"><span>年龄</span><span>{{ c.age_years ?? '—' }}岁</span></div>
+            <div class="sc-case-row"><span>入科SOFA</span><span>{{ c.initial_sofa ?? '—' }}</span></div>
+            <div class="sc-case-row"><span>器官支持</span><span>{{ organSupportText(c) }}</span></div>
+            <div class="sc-case-row"><span>主要治疗</span><span>{{ (c.interventions || []).join('、') || '—' }}</span></div>
             <div class="sc-case-row"><span>结局</span><span :class="outcomeClass(c.outcome)">{{ c.outcome || '—' }}</span></div>
           </div>
           <div class="sc-case-footer">
@@ -102,24 +118,38 @@ const cases = computed(() => reviewData.value?.cases || [])
 const avgSimilarity = computed(() => {
   const cs = cases.value
   if (!cs.length) return 0
-  const avg = cs.reduce((s: number, c: any) => s + (c.similarity || 0), 0) / cs.length
-  return (avg * 100).toFixed(0)
+  const avg = cs.reduce((s: number, c: any) => s + (c.similarity_score || c.similarity || 0), 0) / cs.length
+  return ((avg * 100) || 0).toFixed(0)
 })
+function organSupportText(c: any) {
+  const parts: string[] = []
+  if (c.vent_used) parts.push('机械通气')
+  if (c.crrt_used) parts.push('CRRT')
+  if (c.vasopressor_used) parts.push('血管活性药')
+  return parts.join('、') || '—'
+}
 const comparabilityScore = computed(() => {
   return summary.value?.comparability_score ? (summary.value.comparability_score * 100).toFixed(0) : '—'
 })
 
 const outcomes = computed(() => {
-  const oc = summary.value?.outcome_distribution || {}
-  return [
-    { label: '存活', pct: oc.survival ?? 0, level: 'good' },
-    { label: 'CRRT', pct: oc.crrt ?? 0, level: 'warn' },
-    { label: '撤机成功', pct: oc.weaning_success ?? 0, level: 'good' },
-    { label: '肾功能恢复', pct: renalRecovery ?? 0, level: 'good' },
+  const oc = summary.value?.outcomes || summary.value?.outcome_distribution || {}
+  const total = Object.values(oc).reduce((s: number, n: any) => s + (Number(n) || 0), 0) || 1
+  const rows = [
+    { label: '好转出科', key: '好转出科' },
+    { label: '已出院', key: '已出院' },
+    { label: '自动出院', key: '自动出院' },
+    { label: '死亡', key: '死亡' },
   ]
+  return rows.map((r) => {
+    const n = Number((oc as any)[r.key] ?? 0) || 0
+    const pct = Math.round((n / total) * 100)
+    return { label: r.label, pct, level: r.key === '死亡' ? 'bad' : r.key === '好转出科' ? 'good' : 'warn' }
+  })
 })
 
-const renalRecovery = computed(() => summary.value?.outcome_distribution?.renal_recovery ?? 0)
+const fallbackMessage = computed(() => String(summary.value?.fallback_message || '').trim())
+const insight = computed(() => reviewData.value?.historical_case_insight || null)
 
 function similarityClass(s: number) {
   if (s >= 0.8) return 'sc-sim-high'
@@ -210,5 +240,12 @@ watch(patientId, (id, prev) => {
 
 }
 
+
+.sc-fallback { font-size: 12px; color: var(--color-warning, #B54708); margin-bottom: 4px }
+.sc-insight { background: var(--color-bg-surface-secondary, #F1F4F8); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px }
+.sc-insight-summary { margin: 6px 0; font-size: 13px; line-height: 1.6 }
+.sc-insight-list { margin: 4px 0; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary, #4B5563) }
+.sc-insight-caution { margin: 6px 0 0; font-size: 12px; color: var(--color-text-tertiary, #9CA3AF) }
+.sc-empty { padding: 24px; text-align: center; color: var(--color-text-tertiary, #9CA3AF); font-size: 13px }
 </style>
 

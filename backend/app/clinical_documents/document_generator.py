@@ -333,17 +333,32 @@ class ProgressNoteGenerator:
             base_draft=json.dumps(base_draft, ensure_ascii=False),
             citations=json.dumps(citations, ensure_ascii=False),
         )
-        resp = await call_llm_chat(
-            cfg=self.cfg,
-            system_prompt=SYSTEM_PROMPT,
-            user_prompt=user_prompt,
-            model="medical",
-            temperature=0.2,
-            max_tokens=3500,
-            timeout_seconds=25,
-            response_format={"type": "json_object"},
-            thinking=thinking_for("documents"),
-        )
+        try:
+            resp = await call_llm_chat(
+                cfg=self.cfg,
+                system_prompt=SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                model="medical",
+                temperature=0.2,
+                max_tokens=3500,
+                timeout_seconds=25,
+                response_format={"type": "json_object"},
+                thinking=thinking_for("documents"),
+            )
+        except Exception as first_exc:
+            # 部分 vLLM/兼容端点不支持 response_format=json_object，去掉后重试一次
+            logger.warning("LLM json_object unsupported, retry without response_format: %s", first_exc)
+            resp = await call_llm_chat(
+                cfg=self.cfg,
+                system_prompt=SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                model="medical",
+                temperature=0.2,
+                max_tokens=3500,
+                timeout_seconds=25,
+                response_format=None,
+                thinking=thinking_for("documents"),
+            )
         raw_text = resp.get("text", "")
         cleaned = re.sub(r"^```(?:json)?\s*", "", raw_text.strip())
         cleaned = re.sub(r"\s*```$", "", cleaned.strip())

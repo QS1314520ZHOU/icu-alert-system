@@ -647,24 +647,38 @@ class SimilarCaseReviewMixin:
                     .limit(max_candidates)
                 ]
             if not candidate_docs:
+                profile = {
+                    "patient_id": str(pid),
+                    "diagnosis_tokens": current_tokens[:8],
+                    "diagnosis_text": current_text[:160],
+                    "initial_sofa": current_sofa,
+                    "age_years": current_age,
+                    "vent_used": current_support["vent_used"],
+                    "crrt_used": current_support["crrt_used"],
+                    "vasopressor_used": current_vaso_used,
+                    "admission_time": current_admission,
+                }
                 return {
-                    "current_profile": {
-                        "patient_id": str(pid),
-                        "diagnosis_tokens": current_tokens[:8],
-                        "initial_sofa": current_sofa,
-                        "age_years": current_age,
-                        "vent_used": current_support["vent_used"],
-                        "crrt_used": current_support["crrt_used"],
-                        "vasopressor_used": current_vaso_used,
-                        "admission_time": current_admission,
-                    },
+                    "current_profile": profile,
                     "summary": {
                         "matched_cases": 0,
+                        "displayed_cases": 0,
                         "candidate_pool": 0,
                         "degraded": True,
                         "fallback_message": "未找到可用于相似病例回溯的历史候选，请检查出科字段与诊断字段映射。",
                     },
                     "cases": [],
+                    "historical_case_insight": {
+                        "summary": "当前库内暂无可匹配的出科历史病例，已展示当前患者画像。",
+                        "pattern_bullets": [
+                            f"当前诊断关键词：{'、'.join(current_tokens[:6]) or '无'}",
+                            f"年龄：{current_age if current_age is not None else '未知'}",
+                            "待积累出科病例后可自动回溯相似结局。",
+                        ],
+                        "caution": "结果仅基于当前在科数据，不能替代历史对照。",
+                        "generated_at": datetime.now(API_TZ),
+                        "degraded": True,
+                    },
                 }
 
             candidate_ids = [str(doc["_id"]) for doc in candidate_docs if doc.get("_id") is not None]
