@@ -120,9 +120,29 @@ async function loadCausal() {
   if (!patientId.value) return
   causalLoading.value = true
   try {
-    const abnormalFinding = patient.value?.diagnosis || aiRiskText.value || '患者综合评估'
-    const res = await postAiCausalAnalysis(patientId.value, { abnormal_finding: abnormalFinding })
-    causalResult.value = res?.data?.data || res?.data || null
+    const abnormalFinding = patient.value?.clinicalDiagnosis || patient.value?.diagnosis || aiRiskText.value || '患者综合评估'
+    const res = await postAiCausalAnalysis(patientId.value, { abnormal_finding: abnormalFinding, outcome: 'mortality' })
+    const payload = res?.data || {}
+    // 后端返回 { code, analysis }，映射为页面使用的字段
+    const a = payload.analysis || payload.data || payload
+    if (!a) {
+      causalResult.value = null
+      return
+    }
+    const causes = Array.isArray(a.candidate_causes) ? a.candidate_causes : []
+    const recs = Array.isArray(a.top_recommendations) ? a.top_recommendations : []
+    const actions = Array.isArray(a.suggested_next_actions) ? a.suggested_next_actions : []
+    const summary = a.context_summary?.summary || a.finding_label || abnormalFinding
+    causalResult.value = {
+      ...a,
+      causal_chain: summary,
+      risk_factors: causes.map((x: any) => x.label || x.cause_key || '').filter(Boolean),
+      intervention_suggestions: [...recs, ...actions].slice(0, 6),
+      raw_analysis: causes.length
+        ? causes.map((x: any) => `• ${x.label || x.cause_key}: ${x.mechanism || ''}`).join('\n')
+        : (a.context_summary?.summary || ''),
+      candidate_causes: causes,
+    }
   } catch (e) {
     console.warn('[IntelligenceView] causal analysis failed:', e)
   } finally {
