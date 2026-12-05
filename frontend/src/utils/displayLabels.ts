@@ -272,6 +272,12 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 const CLINICAL_TERM_LABELS: Record<string, string> = {
+  sepsis_hour1_bundle: '脓毒症1小时Bundle',
+  sepsis_hour1_bundle_v2: '脓毒症1小时Bundle',
+  sepsis_1h_antibiotic: '脓毒症1小时抗生素',
+  deterioration_probability: '恶化概率',
+  icu_aw_score: 'ICU获得性衰弱评分',
+  icu_aw: 'ICU获得性衰弱',
   integrated_risk: '综合风险',
   integrated_risk_reasoning: '综合风险推理',
   risk_level: '风险等级',

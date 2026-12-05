@@ -47,11 +47,11 @@
             <span class="risk-index">{{ Number(idx) + 1 }}</span>
             <div class="risk-body">
               <div class="risk-head">
-                <span class="risk-text">{{ risk.text }}</span>
+                <span class="risk-text">{{ formatClinicalText(risk.text, risk.text) }}</span>
                 <span v-if="risk.status" class="risk-status" :class="{ 'risk-status--open': risk.status === '待处理' }">{{ risk.status }}</span>
               </div>
               <ul v-if="risk.evidence.length" class="risk-evidence">
-                <li v-for="e in risk.evidence" :key="e">{{ e }}</li>
+                <li v-for="e in risk.evidence" :key="e">{{ formatClinicalText(e, e) }}</li>
               </ul>
               <div v-if="risk.suggestions.length" class="risk-suggest">建议：{{ risk.suggestions.join('；') }}</div>
               <div v-if="risk.reviewTime" class="risk-review">复评时间 {{ fmtShort(risk.reviewTime) }}</div>
@@ -61,7 +61,7 @@
         <div v-if="worseningItems.length" class="worsening">
           <span class="worsening-label">恶化指标：</span>
           <span v-for="w in worseningItems" :key="w.key" class="worsening-item">
-            {{ w.name }}<b :class="`dir-${w.direction}`">{{ w.arrow }}</b>{{ w.value }}<span class="worsening-time">{{ w.time }}</span>
+            {{ formatClinicalText(w.name, w.name) }}<b :class="`dir-${w.direction}`">{{ w.arrow }}</b>{{ w.value }}<span class="worsening-time">{{ w.time }}</span>
           </span>
         </div>
         <div v-if="pendingTaskCount" class="worsening">
@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatClinicalText } from '../../utils/displayLabels'
 import { Empty as AEmpty, Spin as ASpin } from 'ant-design-vue'
 import { computed, onMounted, ref } from 'vue'
 import { usePatientDetail } from '../../composables/usePatientDetail'

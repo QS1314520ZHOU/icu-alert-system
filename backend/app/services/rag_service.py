@@ -325,6 +325,11 @@ class RagService:
                 "tags": chunk.tags,
                 "local_ref": chunk.local_ref.rsplit("#", 1)[0] if "#" in chunk.local_ref else chunk.local_ref,
             }
+        chunk_counts: dict[str, int] = {}
+        for chunk in self._chunks:
+            chunk_counts[chunk.doc_id] = chunk_counts.get(chunk.doc_id, 0) + 1
+        for doc in documents.values():
+            doc["chunk_count"] = int(chunk_counts.get(str(doc.get("doc_id") or ""), 0))
         dominant_by_topic: dict[str, dict[str, Any]] = {}
         for doc in documents.values():
             topic_key = str(doc.get("topic") or doc.get("doc_id") or "").strip().lower()

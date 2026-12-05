@@ -74,12 +74,44 @@ def _alert_suggestion(alert: dict[str, Any]) -> list[str]:
     return ["查看触发依据", "结合床旁情况确认是否处理", "必要时设置复评任务"]
 
 
+
+_PARAMETER_LABELS = {
+    "sepsis_hour1_bundle": "脓毒症1小时Bundle",
+    "sepsis_hour1_bundle_v2": "脓毒症1小时Bundle",
+    "sepsis_1h_antibiotic": "脓毒症1小时抗生素",
+    "integrated_risk": "综合风险",
+    "integrated_risk_reasoning": "综合风险推理",
+    "deterioration_probability": "恶化概率",
+    "icu_aw_score": "ICU获得性衰弱评分",
+    "icu_aw_risk": "ICU获得性衰弱风险",
+    "sofa": "SOFA",
+    "qsofa": "qSOFA",
+    "map": "MAP",
+    "spo2": "SpO2",
+    "hr": "HR",
+    "rr": "RR",
+    "lactate": "乳酸",
+    "cr": "肌酐",
+    "temp": "体温",
+    "trajectory_drift": "病情轨迹漂移",
+    "ai_risk": "AI风险",
+    "fluid_balance": "液体平衡",
+}
+
+
+def _zh_parameter(raw: Any) -> str:
+    text = _text(raw).strip()
+    if not text:
+        return text
+    return _PARAMETER_LABELS.get(text.lower(), text)
+
+
 def _alert_evidence(alert: dict[str, Any]) -> list[str]:
     rows: list[str] = []
     value = alert.get("value")
     parameter = _text(alert.get("parameter") or alert.get("condition"))
     if value is not None and value != "":
-        rows.append(f"{parameter or '指标'} {value}")
+        rows.append(f"{_zh_parameter(parameter) or '指标'} {value}")
     extra = alert.get("extra") if isinstance(alert.get("extra"), dict) else {}
     for key in ("evidence", "evidences", "reasons", "reasoning"):
         value = extra.get(key)
@@ -279,7 +311,7 @@ async def build_clinical_summary(db: Any, patient_id: str, *, hours: int = 24) -
         if _contains_any(title, ["升高", "下降", "恶化", "低", "高", "worsen", "trend"]):
             worsening_indicators.append(
                 {
-                    "name": _text(alert.get("parameter") or title),
+                    "name": _zh_parameter(alert.get("parameter") or title),
                     "direction": "up" if _contains_any(title, ["升高", "高", "up"]) else "down" if _contains_any(title, ["下降", "低", "down"]) else "change",
                     "from": None,
                     "to": alert.get("value"),
