@@ -97,6 +97,46 @@ else
 fi
 echo ">>> 产物大小: $(du -sh "${OUTPUT_DIR}" | cut -f1)"
 
+# 兜底: 确保 passlib.handlers.bcrypt 存在（PyInstaller 可能漏收集）
+PASSLIB_HANDLERS="${OUTPUT_DIR}/_internal/passlib/handlers/bcrypt.py"
+if [ ! -f "${PASSLIB_HANDLERS}" ]; then
+  echo ">>> 补齐 passlib.handlers.bcrypt ..."
+  python3 - <<'PY'
+import urllib.request, zipfile, io, os, sys
+out = "/tmp/icu_passlib_whl"
+os.makedirs(out, exist_ok=True)
+url = "https://files.pythonhosted.org/packages/3b/a4/ab6b7589382ca3df236e03faa71deac88cae040af60c071a78d254a62172/passlib-1.7.4-py2.py3-none-any.whl"
+path = os.path.join(out, "passlib.whl")
+if not os.path.exists(path):
+    urllib.request.urlretrieve(url, path)
+dest = "/tmp/icu_gpu_out/_internal"
+# OUTPUT_DIR path - use env
+import pathlib
+# find output dir from argv-less: use fixed path relative
+# we'll pass via shell
+print("whl ready", path)
+PY
+  # extract into package
+  WHL=$(ls /tmp/icu_passlib_whl/passlib.whl 2>/dev/null || true)
+  if [ -z "$WHL" ]; then
+    mkdir -p /tmp/icu_passlib_whl
+    curl -fsSL -o /tmp/icu_passlib_whl/passlib.whl \
+      "https://files.pythonhosted.org/packages/3b/a4/ab6b7589382ca3df236e03faa71deac88cae040af60c071a78d254a62172/passlib-1.7.4-py2.py3-none-any.whl"
+    WHL=/tmp/icu_passlib_whl/passlib.whl
+  fi
+  python3 - <<PY
+import zipfile
+whl = "/tmp/icu_passlib_whl/passlib.whl"
+dest = "${OUTPUT_DIR}/_internal"
+with zipfile.ZipFile(whl) as z:
+    names = [n for n in z.namelist() if n.startswith("passlib/")]
+    z.extractall(dest, members=names)
+print("extracted", len(names), "passlib files to", dest)
+PY
+fi
+test -f "${PASSLIB_HANDLERS}" && echo ">>> passlib.handlers.bcrypt OK" || {{
+  echo "错误: passlib.handlers.bcrypt 仍缺失"; exit 1; }}
+
 # 打包内置模型（bge embedding + chronos 轨迹）
 if [ -d "models" ]; then
   echo ">>> 复制模型到产物包 icu-models/ ..."

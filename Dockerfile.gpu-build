@@ -338,7 +338,14 @@ hidden_imports = (
     'nvidia.cufft', 'nvidia.curand', 'nvidia.cusolver', 'nvidia.cusparse',
     'nvidia.nccl', 'nvidia.nvjitlink', 'nvidia.nvtx',
     # 其他
-    'httpx', 'jose', 'passlib', 'bcrypt',
+    'httpx', 'jose',
+    'passlib', 'passlib.handlers', 'passlib.handlers.bcrypt',
+    'passlib.handlers.pbkdf2', 'passlib.handlers.sha2_crypt',
+    'passlib.handlers.des_crypt', 'passlib.handlers.md5_crypt',
+    'passlib.handlers.digests', 'passlib.handlers.hmac',
+    'passlib.hosts', 'passlib.registry', 'passlib.context',
+    'passlib.utils', 'passlib.crypto',
+    'bcrypt',
     'pydantic', 'pydantic_settings', 'pydantic.deprecated.decorator',
     'yaml', 'dotenv', 'websockets', 'zoneinfo', 'encodings.idna', 'tzdata',
     'unittest', 'unittest.mock',
@@ -351,6 +358,9 @@ excludes = ['tkinter', 'test', 'setuptools', 'pip']
 # transformers/chronos/sentence_transformers 的 lazy loader 会读取 __file__
 # 所在目录; 强制 'py' 模式确保源码以 .py 真实落地.
 module_collection_mode = {
+    'passlib': 'py',
+    'passlib.handlers': 'py',
+    'passlib.handlers.bcrypt': 'py',
     'transformers': 'py',
     'transformers.models': 'py',
     'sentence_transformers': 'py',

@@ -73,6 +73,14 @@ hidden_imports = app_imports + tzdata_imports + numpy_imports + [
     # 加密
     'jose',
     'passlib',
+    'passlib.handlers',
+    'passlib.handlers.bcrypt',
+    'passlib.handlers.pbkdf2',
+    'passlib.handlers.sha2_crypt',
+    'passlib.handlers.des_crypt',
+    'passlib.handlers.md5_crypt',
+    'passlib.handlers.digests',
+    'passlib.handlers.hmac',
     'bcrypt',
     # 其他
     'pydantic',
