@@ -51,18 +51,23 @@ echo ""
 
 export DOCKER_BUILDKIT=1
 
+# 仅导出最终 /build/output，避免整镜像 --load 占满磁盘
+EXPORT_DIR="/tmp/icu_gpu_export"
+rm -rf "${EXPORT_DIR}"
+mkdir -p "${EXPORT_DIR}"
+
 if docker buildx version &>/dev/null 2>&1; then
-    echo ">>> 使用 docker buildx (并行构建 + cache mount)"
+    echo ">>> 使用 docker buildx --output local (仅导出产物)"
     docker buildx build \
-        --load \
-        -t "${IMAGE_NAME}" \
+        --output "type=local,dest=${EXPORT_DIR}" \
         -f Dockerfile.gpu-build \
         .
 else
-    echo ">>> 使用 docker build (BuildKit)"
+    echo ">>> 使用 docker build + export stage"
     docker build \
-        -t "${IMAGE_NAME}" \
+        --target export-output \
         -f Dockerfile.gpu-build \
+        -o "type=local,dest=${EXPORT_DIR}" \
         .
 fi
 
@@ -72,9 +77,25 @@ echo ">>> 提取构建产物..."
 rm -rf "${OUTPUT_DIR}"
 mkdir -p "${OUTPUT_DIR}"
 
-CONTAINER_ID=$(docker create "${IMAGE_NAME}")
-docker cp "${CONTAINER_ID}:/build/output/." "${OUTPUT_DIR}/"
-docker rm "${CONTAINER_ID}"
+# local output 根目录含 output/ 或直接是文件树
+if [ -d "${EXPORT_DIR}/build/output" ]; then
+    cp -a "${EXPORT_DIR}/build/output/." "${OUTPUT_DIR}/"
+elif [ -d "${EXPORT_DIR}/output" ]; then
+    cp -a "${EXPORT_DIR}/output/." "${OUTPUT_DIR}/"
+else
+    # 探测：找到 icu-alert-system 二进制所在目录
+    BIN=$(find "${EXPORT_DIR}" -maxdepth 4 -type f -name 'icu-alert-system' 2>/dev/null | head -1)
+    if [ -n "${BIN}" ]; then
+        SRC_DIR=$(dirname "${BIN}")
+        echo ">>> 发现产物目录 ${SRC_DIR}"
+        cp -a "${SRC_DIR}/." "${OUTPUT_DIR}/"
+    else
+        echo "错误: 未找到构建产物"
+        find "${EXPORT_DIR}" -maxdepth 3 -type d | head -30
+        exit 1
+    fi
+fi
+echo ">>> 产物大小: $(du -sh "${OUTPUT_DIR}" | cut -f1)"
 
 # 打包内置模型（bge embedding + chronos 轨迹）
 if [ -d "models" ]; then

@@ -586,3 +586,7 @@ RUN mkdir -p /build/output && \
     echo "============================================"
 
 CMD ["echo", "Build complete. Extract /build/output/"]
+
+# ---- 仅导出产物（buildx --output / -o local）----
+FROM scratch AS export-output
+COPY --from=backend-builder /build/output /build/output
