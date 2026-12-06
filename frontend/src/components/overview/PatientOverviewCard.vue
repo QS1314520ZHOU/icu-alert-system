@@ -19,7 +19,7 @@
 
     <div class="pc-body">
       <div class="pc-profile">
-        <img class="pc-avatar" :src="avatarSrc" alt="" width="52" height="52" loading="lazy" />
+        <img class="pc-avatar" :src="avatarSrc" alt="" width="52" height="52" loading="eager" fetchpriority="high" decoding="async" />
         <span :class="['pc-gender', genderLabel === '男' ? 'is-male' : genderLabel === '女' ? 'is-female' : '']">{{ genderLabel }}</span>
         <span class="pc-age">{{ ageText }}</span>
       </div>

@@ -469,6 +469,7 @@ SECRET_KEY=change-me-in-production
 CORS_ALLOWED_ORIGINS=*
 WEBSOCKET_REQUIRE_TOKEN=false
 LOG_LEVEL=info
+ICU_MODELS_DIR=icu-models
 ENVEOF
 
 # ---- 2.12 run.sh ----

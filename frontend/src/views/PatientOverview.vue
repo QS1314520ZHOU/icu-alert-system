@@ -794,8 +794,8 @@ async function load(options?: { silent?: boolean }) {
     loading.value = true
   }
   try {
-    const deptCode = routeDeptCode.value
-    const deptName = routeDeptName.value
+    const deptCode = routeDeptCode.value || String(auth.deptCode || '').trim()
+    const deptName = routeDeptName.value || String(auth.dept || '').trim()
     const baseParams: Record<string, any> = deptCode
       ? { dept_code: deptCode, patient_scope: 'in_dept' as const }
       : deptName
@@ -812,8 +812,12 @@ async function load(options?: { silent?: boolean }) {
     const allDepts = dr.data.departments || []
     let ls = pr.data.patients || []
 
-    // 回退：如果按科室筛选后没有患者，去掉科室限制重新请求
-    if (!ls.length && (deptCode || deptName)) {
+    // 安全：账号/会话已绑定科室时，禁止去掉科室条件回退，
+    // 避免本科室无数据时看到其他科室患者。
+    const accountDeptCode = String(auth.deptCode || '').trim()
+    const accountDeptName = String(auth.dept || '').trim()
+    const lockedDept = !!(deptCode || deptName || accountDeptCode || accountDeptName)
+    if (!ls.length && (deptCode || deptName) && !lockedDept) {
       const fallbackParams = { ...baseParams }
       delete fallbackParams.dept_code
       delete fallbackParams.dept
@@ -823,6 +827,16 @@ async function load(options?: { silent?: boolean }) {
         if (ls.length) {
           params = fallbackParams
         }
+      } catch { /* 静默失败 */ }
+    } else if (!ls.length && lockedDept && !deptCode && !deptName && (accountDeptCode || accountDeptName)) {
+      // 路由未带科室但账号有科室：按账号科室再查一次（不跨科）
+      const acctParams: Record<string, any> = { patient_scope: 'in_dept' as const }
+      if (accountDeptCode) acctParams.dept_code = accountDeptCode
+      else if (accountDeptName) acctParams.dept = accountDeptName
+      try {
+        const acctRes = await getPatients(acctParams)
+        ls = acctRes.data?.patients || []
+        if (ls.length) params = acctParams
       } catch { /* 静默失败 */ }
     }
     // 批量生命体征异步加载，不阻塞页面渲染

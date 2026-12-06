@@ -197,7 +197,7 @@ ai_service:
     knowledge_dir: "knowledge_base"
     top_k: 4
     backend: "tfidf"                      # "tfidf" | "embedding"
-    embedding_model: "BAAI/bge-small-zh-v1.5"
+    embedding_model: "/opt/icu-models/bge-large-zh-v1.5"
 
   clinical_reasoning:
     enabled: true
@@ -1395,7 +1395,7 @@ alert_engine:
     sofa_band: 2
     diagnosis_keyword_limit: 6
     min_diagnosis_similarity: 0.15
-    embedding_model: "BAAI/bge-small-zh-v1.5"
+    embedding_model: "/opt/icu-models/bge-large-zh-v1.5"
     embedding_weight: 0.4
     token_weight: 0.1
     age_weight: 0.15

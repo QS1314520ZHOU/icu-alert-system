@@ -181,6 +181,7 @@ export const useAuthStore = defineStore('auth', () => {
         if (state.userName) userName.value = state.userName
         if (state.role) role.value = state.role
         if (state.dept) dept.value = state.dept
+        if (state.deptCode) deptCode.value = state.deptCode
         persist()
       }
 
@@ -194,6 +195,7 @@ export const useAuthStore = defineStore('auth', () => {
           if (newState.userName) userName.value = newState.userName
           if (newState.role) role.value = newState.role
           if (newState.dept) dept.value = newState.dept
+          if (newState.deptCode) deptCode.value = newState.deptCode
           persist()
         }
 

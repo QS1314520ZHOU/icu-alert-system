@@ -46,6 +46,12 @@ def setup_external_code_path():
     if os.path.isdir(external_app) and external_root not in sys.path:
         sys.path.insert(0, external_root)
         print(f"[ICU] 外置后端代码: {external_app}")
+    # 多 worker 子进程通过 PYTHONPATH 继承外置代码根目录
+    if os.path.isdir(external_app):
+        pypath = os.environ.get("PYTHONPATH", "")
+        parts = [p for p in pypath.split(os.pathsep) if p]
+        if external_root not in parts:
+            os.environ["PYTHONPATH"] = os.pathsep.join([external_root, *parts]) if parts else external_root
 
 
 def load_dotenv_file():
@@ -231,7 +237,7 @@ if __name__ == '__main__':
     # 读取配置
     host = os.environ.get('ICU_HOST', '0.0.0.0')
     port = int(os.environ.get('ICU_PORT', '8000'))
-    workers = int(os.environ.get('ICU_WORKERS', '1'))
+    workers = int(os.environ.get('ICU_WORKERS', '2'))
     log_level = os.environ.get('LOG_LEVEL', 'info')
 
     print("=" * 55)
@@ -300,10 +306,21 @@ if __name__ == '__main__':
 
     # 启动
     import uvicorn
-    uvicorn.run(
-        application,
-        host=host,
-        port=port,
-        workers=workers,
-        log_level=log_level,
-    )
+    if workers > 1:
+        # uvicorn 多进程必须使用 import string；application 对象会直接拒绝启动
+        print("  模式: multi-worker (import string app.main:app)")
+        uvicorn.run(
+            "app.main:app",
+            host=host,
+            port=port,
+            workers=workers,
+            log_level=log_level,
+        )
+    else:
+        uvicorn.run(
+            application,
+            host=host,
+            port=port,
+            workers=1,
+            log_level=log_level,
+        )

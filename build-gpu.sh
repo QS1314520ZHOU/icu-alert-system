@@ -76,6 +76,23 @@ CONTAINER_ID=$(docker create "${IMAGE_NAME}")
 docker cp "${CONTAINER_ID}:/build/output/." "${OUTPUT_DIR}/"
 docker rm "${CONTAINER_ID}"
 
+# 打包内置模型（bge embedding + chronos 轨迹）
+if [ -d "models" ]; then
+  echo ">>> 复制模型到产物包 icu-models/ ..."
+  rm -rf "${OUTPUT_DIR}/icu-models"
+  mkdir -p "${OUTPUT_DIR}/icu-models"
+  cp -a models/. "${OUTPUT_DIR}/icu-models/"
+  # 保证 .env 模板指向包内模型
+  if [ -f "${OUTPUT_DIR}/.env.template" ]; then
+    if grep -q "^ICU_MODELS_DIR=" "${OUTPUT_DIR}/.env.template"; then
+      sed -i 's#^ICU_MODELS_DIR=.*#ICU_MODELS_DIR=icu-models#' "${OUTPUT_DIR}/.env.template"
+    else
+      printf '\nICU_MODELS_DIR=icu-models\n' >> "${OUTPUT_DIR}/.env.template"
+    fi
+  fi
+  du -sh "${OUTPUT_DIR}/icu-models" || true
+fi
+
 echo ">>> 生成完整包 manifest..."
 (cd "${OUTPUT_DIR}" && \
     find . -type f \

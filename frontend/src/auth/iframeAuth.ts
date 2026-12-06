@@ -43,6 +43,9 @@ export interface HostAuthPayload {
   userDisplay?: {
     userName?: string
     departmentName?: string
+    departmentCode?: string
+    deptCode?: string
+    dept_code?: string
     userId?: string
     role?: string
   }
@@ -311,6 +314,11 @@ function handleAuthResponse(data: HostMessage<HostAuthPayload>): void {
   if (payload?.userDisplay) {
     authState.value.userName = payload.userDisplay.userName || authState.value.userName
     authState.value.dept = payload.userDisplay.departmentName || authState.value.dept
+    authState.value.deptCode =
+      payload.userDisplay.departmentCode ||
+      payload.userDisplay.deptCode ||
+      payload.userDisplay.dept_code ||
+      authState.value.deptCode
   }
 
   // resolve pending promise
