@@ -35,13 +35,19 @@ def _dept_code_filter(dept_code: str) -> dict:
     tokens = _dept_code_tokens(dept_code)
     if not tokens:
         return {}
-    if len(tokens) == 1:
-        return {"": [{"deptCode": tokens[0]}, {"dept_code": tokens[0]}, {"departmentCode": tokens[0]}]}
-    return {"": [
-        {"deptCode": {"": tokens}},
-        {"dept_code": {"": tokens}},
-        {"departmentCode": {"": tokens}},
-    ]}
+    # 兼容字符串/数字两种存储
+    str_or = [{"deptCode": t} for t in tokens] + [{"dept_code": t} for t in tokens] + [{"departmentCode": t} for t in tokens]
+    int_or = []
+    for t in tokens:
+        try:
+            n = int(t)
+        except ValueError:
+            continue
+        int_or.extend([{"deptCode": n}, {"dept_code": n}, {"departmentCode": n}])
+    clauses = str_or + int_or
+    if len(clauses) == 1:
+        return clauses[0]
+    return {"$or": clauses}
 
 
 router = APIRouter()
