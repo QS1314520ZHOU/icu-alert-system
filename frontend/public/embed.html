@@ -19,6 +19,9 @@
 (function () {
   'use strict';
 
+  // 标记本页是嵌入容器：内层应用据此判断父窗口不会应答 ICU_IFRAME_AUTH_*
+  window.__SMARTCARE_EMBED__ = true;
+
   /* ========== 1. 配置区（现场只改这里） ========== */
   var CONFIG = {
     // 允许的宿主来源白名单；留空数组 + requireOriginWhitelist=true 会拒绝全部消息

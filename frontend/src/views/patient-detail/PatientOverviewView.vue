@@ -352,6 +352,47 @@ onMounted(async () => {
 // ── 24小时临床事件时间线 ──
 const eventsLoading = ref(false)
 
+/** 把告警 condition 拼成可读文本，避免整段 JSON 直接上屏 */
+function formatConditionValue(v: unknown): string {
+  if (v == null || v === '') return ''
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]'
+    const allShort = v.every(x => x == null || typeof x !== 'object')
+      && v.map(x => String(x)).every(s => s.length <= 12)
+    if (allShort && v.length <= 8) return v.join('、')
+    return `数组(${v.length}项)`
+  }
+  if (typeof v === 'object') {
+    const keys = Object.keys(v as object)
+    const s = JSON.stringify(v)
+    return s.length > 50 ? `对象(${keys.length}字段)` : s
+  }
+  const s = String(v)
+  // 值本身是塞进来的 JSON 字符串（如 cluster_signature）：解析后只留摘要
+  if ((s.startsWith('[') || s.startsWith('{')) && s.length > 50) {
+    try {
+      const p = JSON.parse(s)
+      if (Array.isArray(p)) return `数组(${p.length}项)`
+      if (p && typeof p === 'object') return `对象(${Object.keys(p).length}字段)`
+    } catch { /* 非合法 JSON，按普通字符串截断 */ }
+    return s.slice(0, 40) + '…'
+  }
+  return s.length > 40 ? s.slice(0, 40) + '…' : s
+}
+
+function formatCondition(cond: unknown): string {
+  if (cond == null || cond === '') return ''
+  if (typeof cond === 'string') return cond.length > 100 ? cond.slice(0, 100) + '…' : cond
+  if (typeof cond !== 'object') return String(cond)
+  const parts: string[] = []
+  for (const [k, v] of Object.entries(cond as Record<string, unknown>)) {
+    if (parts.length >= 6) { parts.push('…'); break }
+    const text = formatConditionValue(v)
+    if (text) parts.push(`${k}=${text}`)
+  }
+  return parts.join(', ')
+}
+
 const timelineEvents = computed<TimelineEvent[]>(() => {
   // 从告警和临床数据中提取事件
   const events: TimelineEvent[] = []
@@ -365,7 +406,7 @@ const timelineEvents = computed<TimelineEvent[]>(() => {
       time: a.created_at || a.time,
       type: '告警',
       title: a.name || a.rule_id || '告警',
-      description: a.description || [a.parameter, a.value !== undefined && a.value !== null ? `当时值 ${a.value}` : '', a.condition ? `条件 ${typeof a.condition === 'object' ? JSON.stringify(a.condition) : a.condition}` : ''].filter(Boolean).join(' · '),
+      description: a.description || [a.parameter, a.value !== undefined && a.value !== null ? `当时值 ${a.value}` : '', a.condition ? `条件 ${formatCondition(a.condition)}` : ''].filter(Boolean).join(' · '),
       source: '规则引擎',
       severity: normalizeSeverity(a.severity) === 'high' ? 'warning' : normalizeSeverity(a.severity) as 'critical' | 'warning' | 'info' | 'normal',
     })

@@ -188,6 +188,21 @@ function requestAuthFromHost(targetOrigin: string): Promise<HostAuthPayload | nu
       return
     }
 
+    // 父窗口是 embed.html 容器且没有注入 token：embed.html 不应答 ICU_IFRAME_AUTH_*，
+    // 等满 3×10s 没有意义，直接判定宿主不可用（token 应由宿主 SmartCare 消息携带、经 embed 注入）
+    try {
+      const parentWin = window.parent as any
+      if (parentWin !== window && parentWin.__SMARTCARE_EMBED__) {
+        console.warn('[IframeAuth] embed container found but no token injected, skip host auth wait')
+        authState.value.status = 'host_unavailable'
+        authState.value.error = '嵌入容器未注入 token：请宿主在 SmartCare postMessage 中携带 token。'
+        resolve(null)
+        return
+      }
+    } catch {
+      // 跨域读取父窗口失败：按正常流程向宿主请求
+    }
+
     const requestId = generateId()
     const nonce = generateId()
     const timestamp = Date.now()
