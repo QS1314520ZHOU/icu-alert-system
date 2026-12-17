@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICU智能工作台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: #f5f7fa;
+    color: #303133;
+    min-height: 100vh;
+  }
+
+  /* 顶部标题 */
+  .page-header {
+    text-align: center;
+    padding: 40px 16px 28px;
+    background: #fff;
+    border-bottom: 1px solid #ebeef5;
+  }
+  .page-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #303133;
+    line-height: 1.4;
+  }
+  .page-header h1 .sub {
+    display: block;
+    font-size: 24px;
+    margin-top: 6px;
+    letter-spacing: 4px;
+  }
+
+  /* 主体 */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 16px 60px;
+  }
+
+  /* 分区标题 */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #303133;
+    margin-bottom: 16px;
+  }
+  .section-title::before {
+    content: "";
+    width: 4px;
+    height: 20px;
+    background: #409eff;
+    border-radius: 2px;
+  }
+
+  /* 表格卡片 */
+  .table-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: #909399;
+    padding: 16px 24px;
+    background: #fafafa;
+    border-bottom: 1px solid #ebeef5;
+  }
+  tbody td {
+    padding: 18px 24px;
+    font-size: 14px;
+    border-bottom: 1px solid #f2f2f5;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background .15s; }
+  tbody tr:hover { background: #f7faff; }
+  tbody tr.active { background: #ecf5ff; }
+
+  .form-name { color: #303133; font-weight: 500; }
+
+  .form-path {
+    color: #409eff;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+  }
+  .form-path:hover { text-decoration: underline; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 12px;
+    color: #67c23a;
+    background: #f0f9eb;
+    border: 1px solid #e1f3d8;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* iframe 嵌入区 */
+  .embed-panel {
+    margin-top: 24px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    overflow: hidden;
+    display: none;
+  }
+  .embed-panel.visible { display: block; }
+  .embed-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: #fafafa;
+    border-bottom: 1px solid #ebeef5;
+  }
+  .embed-bar .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #303133;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .embed-bar .url {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    color: #909399;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 45%;
+  }
+  .btn {
+    padding: 6px 14px;
+    font-size: 13px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    background: #fff;
+    color: #606266;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn:hover { color: #409eff; border-color: #c6e2ff; background: #f5faff; }
+  .btn.primary { color: #fff; background: #409eff; border-color: #409eff; }
+  .btn.primary:hover { background: #66b1ff; border-color: #66b1ff; }
+  .embed-bar iframe-host { display: none; }
+
+  .embed-frame-wrap {
+    position: relative;
+    width: 100%;
+    height: 70vh;
+    min-height: 480px;
+    background: #fff;
+  }
+  .embed-frame-wrap iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .embed-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #c0c4cc;
+    font-size: 14px;
+  }
+  .embed-empty .icon { font-size: 40px; }
+
+  .hint {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #909399;
+    line-height: 1.7;
+  }
+  .hint code {
+    background: #f4f4f5;
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: #606266;
+    font-family: Consolas, Monaco, monospace;
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>ICU智能工作台</h1>
+</header>
+
+<main class="container">
+  <div class="section-title">护理与评估表单</div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:38%">表单名称</th>
+          <th style="width:34%">访问路径</th>
+          <th>保存数据</th>
+        </tr>
+      </thead>
+      <tbody id="formTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- iframe 嵌入面板 -->
+  <div class="embed-panel" id="embedPanel">
+    <div class="embed-bar">
+      <span class="title" id="embedTitle">表单预览</span>
+      <span class="url" id="embedUrl"></span>
+      <button class="btn" id="btnOpenTab" title="在新标签页打开">新标签打开</button>
+      <button class="btn" id="btnReload">刷新</button>
+      <button class="btn primary" id="btnClose">关闭</button>
+    </div>
+    <div class="embed-frame-wrap">
+      <iframe id="formFrame" src="about:blank" title="表单嵌入预览"></iframe>
+      <div class="embed-empty" id="embedEmpty">
+        <div class="icon">📋</div>
+        <div>点击上方表格中的访问路径，表单将在此处以 iframe 嵌入显示</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">
+    说明：点击「访问路径」会在本页下方用 <code>&lt;iframe&gt;</code> 嵌入打开对应表单；
+    若目标站点设置了 <code>X-Frame-Options</code> / <code>CSP frame-ancestors</code> 限制，
+    嵌入可能被浏览器拦截，此时可点「新标签打开」。基础地址默认为
+    <code id="baseHint">http://10.35.4.10:10242</code>，可在下方输入框修改。
+  </p>
+  <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <label for="baseInput" style="font-size:13px; color:#606266;">基础地址：</label>
+    <input id="baseInput" type="text" value="http://10.35.4.10:10242"
+      style="flex:1; min-width:260px; max-width:420px; padding:7px 10px; font-size:13px;
+             border:1px solid #dcdfe6; border-radius:4px; font-family:Consolas,Monaco,monospace;" />
+    <button class="btn" id="btnSaveBase">保存地址</button>
+  </div>
+</main>
+
+<script>
+  // 表单数据（来自截图）
+  const FORMS = [
+    { name: "重症医学科文书待测表单",     path: "/form/assessmentPending",    tags: ["Score", "DrugExecution"] },
+    { name: "重症监护护理记录单",         path: "/form/hjjdFormPDFNew",       tags: ["Bedside", "DrugExecution"] },
+    { name: "交班报告",                   path: "/form/handoverReport",       tags: ["Bedside", "Score"] },
+    { name: "亚低温治疗体温记录单",       path: "/form/ydwzlForm",           tags: ["Bedside", "YdwzlFormExtra"] },
+    { name: "ECMO 运行护理记录单",        path: "/form/ecmoForm",            tags: ["Bedside", "EcmoRecordExtra"] },
+    { name: "CRRT 护理记录单",            path: "/form/crrtForm",            tags: ["Bedside", "CrrtRecord"] },
+    { name: "CRRT 治疗医嘱单",            path: "/form/crrtOrderForm",       tags: ["CrrtOrderForm"] },
+    { name: "PICCO 容量监测参数记录表",   path: "/form/piccoForm",           tags: ["Bedside", "PiccoRecordExtra"] },
+    { name: "重症患者护理目标管理",       path: "/form/hlmbForm",            tags: ["NursingGoalRecord"] },
+    { name: "IABP 运行护理记录单",        path: "/form/iabpForm",            tags: ["Bedside", "IabpRecordExtra"] },
+    { name: "肠内营养耐受性评分表",       path: "/form/toleranceForm",       tags: ["Score"] },
+    { name: "自杀风险评估表（NGASR）",    path: "/form/commitSuicideForm",   tags: ["Score"] },
+    { name: "失禁相关性皮炎（IAD）评估记录单", path: "/form/IADForm",        tags: ["Score"] },
+    { name: "住院患者日常生活能力评估单（Barthel）", path: "/form/baethelForm", tags: ["Score", "SelfCareFormExtra"] },
+    { name: "跌倒/坠床风险评估及预防措施记录单", path: "/form/patientFallDangerForm", tags: ["Score", "FallDangerFormExtra"] },
+    { name: "住院患者压力性损伤评估及措施记录单（Braden）", path: "/form/bradenForm", tags: ["Score"] }
+  ];
+
+  const DEFAULT_BASE = "http://10.35.4.10:10242";
+  const tbody = document.getElementById("formTableBody");
+  const embedPanel = document.getElementById("embedPanel");
+  const embedTitle = document.getElementById("embedTitle");
+  const embedUrl = document.getElementById("embedUrl");
+  const formFrame = document.getElementById("formFrame");
+  const embedEmpty = document.getElementById("embedEmpty");
+  const baseInput = document.getElementById("baseInput");
+
+  let currentUrl = "";
+  let currentName = "";
+
+  function getBase() {
+    return (localStorage.getItem("icuFormBase") || DEFAULT_BASE).replace(/\/+$/, "");
+  }
+
+  // 渲染表格
+  function renderTable() {
+    tbody.innerHTML = "";
+    FORMS.forEach((f, i) => {
+      const tr = document.createElement("tr");
+      tr.dataset.index = i;
+      tr.innerHTML =
+        '<td class="form-name">' + f.name + '</td>' +
+        '<td><a class="form-path" href="javascript:void(0)">' + f.path + '</a></td>' +
+        '<td><div class="tags">' +
+          f.tags.map(t => '<span class="tag">' + t + '</span>').join("") +
+        '</div></td>';
+      tr.querySelector(".form-path").addEventListener("click", () => openForm(i, tr));
+      tbody.appendChild(tr);
+    });
+  }
+
+  // 用 iframe 打开表单
+  function openForm(index, tr) {
+    const f = FORMS[index];
+    const url = getBase() + f.path;
+    currentUrl = url;
+    currentName = f.name;
+
+    document.querySelectorAll("#formTableBody tr").forEach(r => r.classList.remove("active"));
+    if (tr) tr.classList.add("active");
+
+    embedTitle.textContent = f.name;
+    embedUrl.textContent = url;
+    embedUrl.title = url;
+    embedEmpty.style.display = "none";
+    embedPanel.classList.add("visible");
+
+    formFrame.src = url;
+
+    // 滚动到嵌入区
+    embedPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function closeEmbed() {
+    embedPanel.classList.remove("visible");
+    formFrame.src = "about:blank";
+    embedEmpty.style.display = "flex";
+    document.querySelectorAll("#formTableBody tr").forEach(r => r.classList.remove("active"));
+    currentUrl = "";
+    currentName = "";
+  }
+
+  // 事件绑定
+  document.getElementById("btnClose").addEventListener("click", closeEmbed);
+  document.getElementById("btnReload").addEventListener("click", () => {
+    if (currentUrl) formFrame.src = currentUrl;
+  });
+  document.getElementById("btnOpenTab").addEventListener("click", () => {
+    if (currentUrl) window.open(currentUrl, "_blank");
+  });
+  document.getElementById("btnSaveBase").addEventListener("click", () => {
+    let v = baseInput.value.trim().replace(/\/+$/, "");
+    if (!v) return;
+    localStorage.setItem("icuFormBase", v);
+    document.getElementById("baseHint").textContent = v;
+    alert("基础地址已保存：" + v);
+  });
+
+  // 初始化
+  baseInput.value = getBase();
+  document.getElementById("baseHint").textContent = getBase();
+  renderTable();
+</script>
+</body>
+</html>

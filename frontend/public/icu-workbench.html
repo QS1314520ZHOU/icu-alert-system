@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ICU智能工作台</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    background:#f5f7fa; color:#303133; min-height:100vh;
+  }
+
+  /* 顶部标题 */
+  .page-header {
+    text-align:center; padding:36px 16px 26px;
+    background:#fff; border-bottom:1px solid #ebeef5;
+  }
+  .page-header h1 { font-size:26px; font-weight:700; letter-spacing:2px; }
+
+  .container { max-width:1160px; margin:0 auto; padding:28px 16px 60px; }
+
+  /* 分区标题 */
+  .section-title {
+    display:flex; align-items:center; gap:10px;
+    font-size:18px; font-weight:700; margin-bottom:16px;
+  }
+  .section-title::before {
+    content:""; width:4px; height:20px; background:#409eff; border-radius:2px;
+  }
+
+  /* 表格 */
+  .table-card {
+    background:#fff; border-radius:8px;
+    box-shadow:0 1px 4px rgba(0,0,0,.06); overflow:hidden;
+  }
+  table { width:100%; border-collapse:collapse; }
+  thead th {
+    text-align:left; font-size:14px; font-weight:600; color:#909399;
+    padding:16px 24px; background:#fafafa; border-bottom:1px solid #ebeef5;
+  }
+  tbody td {
+    padding:16px 24px; font-size:14px;
+    border-bottom:1px solid #f2f2f5; vertical-align:middle;
+  }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr { transition:background .15s; cursor:pointer; }
+  tbody tr:hover { background:#f7faff; }
+  tbody tr.active { background:#ecf5ff; }
+
+  .form-name { font-weight:500; color:#303133; white-space:nowrap; }
+  .form-path {
+    color:#409eff; font-family:Consolas,Monaco,monospace; font-size:13px;
+    white-space:nowrap;
+  }
+  .iframe-url {
+    color:#67c23a; font-family:Consolas,Monaco,monospace; font-size:12.5px;
+    word-break:break-all;
+  }
+  .badge {
+    display:inline-block; font-size:10px; padding:1px 6px; margin-left:6px;
+    border-radius:3px; background:#fdf0e3; color:#c77b2a;
+    border:1px solid #f5ddc0; vertical-align:middle;
+  }
+
+  /* iframe 嵌入面板 */
+  .embed-panel {
+    margin-top:24px; background:#fff; border-radius:8px;
+    box-shadow:0 1px 4px rgba(0,0,0,.06); overflow:hidden; display:none;
+  }
+  .embed-panel.visible { display:block; }
+  .embed-bar {
+    display:flex; align-items:center; gap:12px; padding:12px 20px;
+    background:#fafafa; border-bottom:1px solid #ebeef5;
+  }
+  .embed-bar .title {
+    font-size:14px; font-weight:600; flex:1;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .embed-bar .url {
+    font-family:Consolas,Monaco,monospace; font-size:12px; color:#909399;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:40%;
+  }
+  .btn {
+    padding:6px 14px; font-size:13px; border:1px solid #dcdfe6;
+    border-radius:4px; background:#fff; color:#606266; cursor:pointer;
+    transition:all .15s; white-space:nowrap;
+  }
+  .btn:hover { color:#409eff; border-color:#c6e2ff; background:#f5faff; }
+  .btn.primary { color:#fff; background:#409eff; border-color:#409eff; }
+  .btn.primary:hover { background:#66b1ff; border-color:#66b1ff; }
+
+  .embed-frame-wrap { position:relative; width:100%; height:72vh; min-height:480px; }
+  .embed-frame-wrap iframe {
+    position:absolute; inset:0; width:100%; height:100%; border:0; display:block;
+  }
+
+  .hint {
+    margin-top:14px; font-size:12px; color:#909399; line-height:1.7;
+  }
+  .hint code {
+    background:#f4f4f5; padding:1px 6px; border-radius:3px;
+    color:#606266; font-family:Consolas,Monaco,monospace;
+  }
+
+  /* 患者 ID 输入 */
+  .patient-bar {
+    display:none; align-items:center; gap:8px; padding:10px 20px;
+    background:#fff8ec; border-bottom:1px solid #f0e2c8;
+    font-size:13px; color:#8a6d3b;
+  }
+  .patient-bar.visible { display:flex; flex-wrap:wrap; }
+  .patient-bar input {
+    width:260px; padding:6px 10px; font-size:13px;
+    border:1px solid #e0cfb0; border-radius:4px; outline:none;
+    font-family:Consolas,Monaco,monospace;
+  }
+  .patient-bar button {
+    padding:6px 14px; font-size:13px; border:0; border-radius:4px;
+    background:#d9a441; color:#fff; cursor:pointer;
+  }
+  .patient-bar button:hover { background:#e5b356; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>ICU智能工作台</h1>
+</header>
+
+<main class="container">
+  <div class="section-title">页面路由（embed.html PAGE_MAP）</div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%">菜单名称</th>
+          <th style="width:32%">访问路径</th>
+          <th>iframe 地址</th>
+        </tr>
+      </thead>
+      <tbody id="routeTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- iframe 嵌入面板 -->
+  <div class="embed-panel" id="embedPanel">
+    <div class="patient-bar" id="patientBar">
+      <span>该页面需要患者 ID：</span>
+      <input id="patientIdInput" type="text" placeholder="Mongo _id / 患者 ID" />
+      <button id="btnLoadPatient">重新加载</button>
+    </div>
+    <div class="embed-bar">
+      <span class="title" id="embedTitle">页面预览</span>
+      <span class="url" id="embedUrl"></span>
+      <button class="btn" id="btnOpenTab">新标签打开</button>
+      <button class="btn" id="btnReload">刷新</button>
+      <button class="btn primary" id="btnClose">关闭</button>
+    </div>
+    <div class="embed-frame-wrap">
+      <iframe id="routeFrame" src="about:blank" title="SmartCare 页面"
+              allow="fullscreen; autoplay; clipboard-write; microphone"></iframe>
+    </div>
+  </div>
+
+  <p class="hint">
+    说明：点击表格任意一行，会用下方 <code>&lt;iframe&gt;</code> 打开对应的
+    <code>embed.html?page=xxx</code>（或带患者 ID 时的 <code>embed.html?path=...</code>）。
+    标 <code>id</code> 的路由需要患者 ID，加载前会提示输入。与
+    <code>frontend/public/embed.html</code> 中的 <code>PAGE_MAP</code> 保持一致。
+  </p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== 路由数据：与 embed.html 的 PAGE_MAP 一致 ===== */
+  var ROUTES = [
+    // Patient workbench
+    { name: '患者列表',           key: 'patients',             path: '/patients' },
+    { name: '患者主页',           key: 'patient',              path: '/patient/:id', needPatient: true },
+    { name: '患者总览',           key: 'patient-overview',     path: '/patient/:id/overview', needPatient: true },
+    { name: '患者监护',           key: 'patient-monitoring',   path: '/patient/:id/monitoring', needPatient: true },
+    { name: '患者诊疗',           key: 'patient-care',         path: '/patient/:id/treatment', needPatient: true },
+    { name: '决策支持',           key: 'patient-decisions',    path: '/patient/:id/alerts', needPatient: true },
+    { name: '患者智能',           key: 'patient-intelligence', path: '/patient/:id/intelligence', needPatient: true },
+    { name: '患者文书',           key: 'patient-documents',    path: '/patient/:id/documents', needPatient: true },
+    { name: '患者随访',           key: 'patient-followup',     path: '/patient/:id/followup', needPatient: true },
+    { name: '床旁系统',           key: 'bedside',              path: '/bedside/:id', needPatient: true },
+
+    // Disease center
+    { name: '疾病中心',           key: 'disease-center',           path: '/disease-center' },
+    { name: '疾病总览',           key: 'disease-overview',         path: '/disease-center/overview' },
+    { name: '疾病库',             key: 'disease-diseases',         path: '/disease-center/diseases' },
+    { name: '术语中心',           key: 'disease-terminology',      path: '/disease-center/terminology' },
+    { name: '评分量表',           key: 'disease-scores',           path: '/disease-center/scores' },
+    { name: '疾病表型',           key: 'disease-phenotypes',       path: '/disease-center/phenotypes' },
+    { name: '离线包管理',         key: 'disease-offline-packages', path: '/disease-center/offline-packages' },
+    { name: '病例回顾',           key: 'disease-reviews',          path: '/disease-center/reviews' },
+    { name: '疾病 AI',            key: 'disease-ai',               path: '/disease-center/ai' },
+    { name: '医疗质量',           key: 'disease-quality',          path: '/disease-center/quality' },
+
+    // Handover center
+    { name: '交班中心',           key: 'handover',           path: '/handover' },
+    { name: '交班总览',           key: 'handover-overview',  path: '/handover/overview' },
+    { name: '交班患者',           key: 'handover-patients',  path: '/handover/patients' },
+    { name: '患者交班',           key: 'handover-patient',   path: '/handover/patient/:id', needPatient: true },
+    { name: '交班任务',           key: 'handover-tasks',     path: '/handover/tasks' },
+    { name: '交班历史',           key: 'handover-history',   path: '/handover/history' },
+    { name: '交班设置',           key: 'handover-settings',  path: '/handover/settings' },
+
+    // Other pages
+    { name: '大屏展示',       key: 'bigscreen',       path: '/bigscreen' },
+    { name: '临床工作流',     key: 'clinical',        path: '/clinical-workflow' },
+    { name: '查房表单',       key: 'rounding',        path: '/rounding-sheet' },
+    { name: '呼吸仪表盘',     key: 'respiratory',     path: '/respiratory-dashboard' },
+    { name: '营养支持',       key: 'nutrition',       path: '/nutrition-support' },
+    { name: '数据分析',       key: 'analytics',       path: '/analytics' },
+    { name: 'AI 会诊',        key: 'ai-consult',      path: '/ai-consult' },
+    { name: 'MDT 会诊',       key: 'mdt',             path: '/mdt' },
+    { name: '科研工作台',     key: 'research',        path: '/research-workbench' },
+    { name: '学术研究',       key: 'academic',        path: '/academic-research' },
+    { name: '临床试验',       key: 'trials',          path: '/clinical-trials' },
+    { name: '医生首页',       key: 'doctor-home',     path: '/doctor-home' },
+    { name: '护士首页',       key: 'nurse-home',      path: '/nurse-home' },
+    { name: '运行配置',       key: 'admin-config',    path: '/admin/runtime-config' },
+    { name: '扫描仪健康',     key: 'scanner-health',  path: '/admin/scanner-health' },
+    { name: 'AI 运维',        key: 'ai-ops',          path: '/ai-ops' },
+    { name: '科研导出',       key: 'research-export', path: '/research-export' },
+    { name: '语音纠错审核',   key: 'voice-review',    path: '/admin/voice-correction-review' },
+    { name: '护士长首页',     key: 'head-nurse-home', path: '/head-nurse-home' },
+    { name: '主任首页',       key: 'director-home',   path: '/director-home' },
+    { name: '移动端',         key: 'mobile',          path: '/m' }
+  ];
+
+  var tbody = document.getElementById('routeTableBody');
+  var embedPanel = document.getElementById('embedPanel');
+  var embedTitle = document.getElementById('embedTitle');
+  var embedUrl = document.getElementById('embedUrl');
+  var routeFrame = document.getElementById('routeFrame');
+  var patientBar = document.getElementById('patientBar');
+  var patientIdInput = document.getElementById('patientIdInput');
+  var current = null;
+
+  function buildEmbedUrl(route, patientId) {
+    if (patientId && route.path.indexOf(':id') >= 0) {
+      var p = route.path.replace(':id', encodeURIComponent(patientId));
+      return 'embed.html?path=' + encodeURIComponent(p);
+    }
+    return 'embed.html?page=' + encodeURIComponent(route.key);
+  }
+
+  function loadRoute(route) {
+    current = route;
+    var pid = patientIdInput.value.trim();
+    var url = buildEmbedUrl(route, pid);
+
+    embedTitle.textContent = route.name + '（' + route.key + '）';
+    embedUrl.textContent = url;
+    embedUrl.title = url;
+    embedPanel.classList.add('visible');
+    patientBar.classList.toggle('visible', !!route.needPatient);
+    routeFrame.src = url;
+
+    embedPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ===== 渲染表格 ===== */
+  function renderTable() {
+    var html = '';
+    ROUTES.forEach(function (r, i) {
+      var iframeUrl = buildEmbedUrl(r, '患者ID');
+      html +=
+        '<tr data-index="' + i + '">' +
+          '<td class="form-name">' + r.name +
+            (r.needPatient ? '<span class="badge">id</span>' : '') +
+          '</td>' +
+          '<td class="form-path">' + r.path + '</td>' +
+          '<td class="iframe-url">' + iframeUrl + '</td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+
+    tbody.addEventListener('click', function (e) {
+      var tr = e.target.closest('tr');
+      if (!tr) return;
+      Array.prototype.forEach.call(tbody.rows, function (r) { r.classList.remove('active'); });
+      tr.classList.add('active');
+      loadRoute(ROUTES[+tr.dataset.index]);
+    });
+  }
+
+  /* ===== 按钮 ===== */
+  document.getElementById('btnClose').addEventListener('click', function () {
+    embedPanel.classList.remove('visible');
+    routeFrame.src = 'about:blank';
+    patientBar.classList.remove('visible');
+    Array.prototype.forEach.call(tbody.rows, function (r) { r.classList.remove('active'); });
+    current = null;
+  });
+  document.getElementById('btnReload').addEventListener('click', function () {
+    if (current) loadRoute(current);
+  });
+  document.getElementById('btnOpenTab').addEventListener('click', function () {
+    if (current) window.open(buildEmbedUrl(current, patientIdInput.value.trim()), '_blank');
+  });
+  document.getElementById('btnLoadPatient').addEventListener('click', function () {
+    if (current) loadRoute(current);
+  });
+  patientIdInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && current) loadRoute(current);
+  });
+
+  renderTable();
+})();
+</script>
+</body>
+</html>
