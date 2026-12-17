@@ -134,8 +134,12 @@ with zipfile.ZipFile(whl) as z:
 print("extracted", len(names), "passlib files to", dest)
 PY
 fi
-test -f "${PASSLIB_HANDLERS}" && echo ">>> passlib.handlers.bcrypt OK" || {{
-  echo "错误: passlib.handlers.bcrypt 仍缺失"; exit 1; }}
+if [ -f "${PASSLIB_HANDLERS}" ]; then
+  echo ">>> passlib.handlers.bcrypt OK"
+else
+  echo "错误: passlib.handlers.bcrypt 仍缺失"
+  exit 1
+fi
 
 # 打包内置模型（bge embedding + chronos 轨迹）
 if [ -d "models" ]; then
